@@ -113,7 +113,9 @@
       },
       async linkAnh(paths) {
         if (!paths.length) return {};
-        const d = kq(await sb.storage.from("anh").createSignedUrls(paths, 3600));
+        const d = [];
+        for (let i = 0; i < paths.length; i += 500)
+          d.push(...kq(await sb.storage.from("anh").createSignedUrls(paths.slice(i, i + 500), 3600)));
         return Object.fromEntries(d.map(x => [x.path, x.signedUrl]));
       },
       async xoaAnh(p) { kq(await sb.storage.from("anh").remove([p])); }
