@@ -222,15 +222,20 @@
   }
 
   function moNhap() {
-    mo(`<h2>Nhập hàng loạt</h2><p class="nho">Chọn file gói nhập (.json). Món nhập vào đều ẩn với đối tác. Giữ trang mở đến khi báo xong.</p>
-      <input type="file" accept=".json,application/json" id="fnhap"><p id="tien" class="nho"></p>`);
+    mo(`<h2>Nhập hàng loạt</h2><p class="nho">Chọn một hoặc nhiều file gói nhập (.json). Món nhập vào đều ẩn với đối tác. Giữ trang mở đến khi báo xong.</p>
+      <input type="file" accept=".json,application/json" id="fnhap" multiple><p id="tien" class="nho"></p>`);
     const o = hop.querySelector("#fnhap"), tien = hop.querySelector("#tien");
     o.onchange = chay(async () => {
       o.disabled = true;
       try {
-        const goi = JSON.parse(await o.files[0].text());
-        await napLai();
-        const k = await window.nhapGoi(goi, KHO, D, s => tien.textContent = s);
+        const ds = [...o.files].sort((a, b) => a.name.localeCompare(b.name, "vi", { numeric: true }));
+        const k = { moi: 0, coSan: 0, anh: 0 };
+        for (const [i, f] of ds.entries()) {
+          const goi = JSON.parse(await f.text());
+          await napLai();
+          const r = await window.nhapGoi(goi, KHO, D, s => tien.textContent = `File ${i + 1}/${ds.length} – ${s}`);
+          for (const x in k) k[x] += r[x];
+        }
         tien.textContent = `Xong: ${k.moi} món mới, ${k.coSan} món đã có, ${k.anh} ảnh.`;
       } catch (x) { tien.textContent = "Dừng vì lỗi: " + x.message + " – chọn lại file để nhập tiếp."; }
       finally { await napLai(); ve(); o.disabled = false; o.value = ""; }

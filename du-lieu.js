@@ -104,9 +104,11 @@
         }
         kq(await sb.from(b).delete().eq(khoaChinh(b), id));
       },
-      async taiAnh(cv, blob) {
-        const p = `${cv}/${crypto.randomUUID()}.jpg`;
-        kq(await sb.storage.from("anh").upload(p, blob, { contentType: "image/jpeg" }));
+      async taiAnh(cv, blob, ten) {
+        const p = `${cv}/${ten || crypto.randomUUID()}.jpg`;
+        const r = await sb.storage.from("anh").upload(p, blob, { contentType: "image/jpeg" });
+        // ảnh đã lên từ lần trước nhưng chưa ghi vào bảng: dùng lại
+        if (r.error && !(ten && /exist|duplicate/i.test(r.error.message))) throw new Error(r.error.message);
         return p;
       },
       async linkAnh(paths) {
