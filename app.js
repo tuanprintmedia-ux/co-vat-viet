@@ -72,7 +72,7 @@
       h = window.THOI_KY.map(t => {
         const m = ds.filter(c => c.thoi_ky === t.id);
         if (!m.length && dangLoc) return "";
-        return `<section class="moc ${m.length ? "" : "trong"}"><h2>${e(t.ten)}</h2><div class="nho">${e(t.nhom)} · ${nam(t.tu)} – ${nam(t.den)} · ${m.length} món</div>
+        return `<section class="moc ${m.length ? "" : "trong"}"><h2>${e(t.ten)}</h2><div class="nho">${e(t.nhom)}${t.tu == null ? "" : ` · ${nam(t.tu)} – ${nam(t.den)}`} · ${m.length} món</div>
           ${m.length ? `<div class="luoi">${m.map(the).join("")}</div>` : ""}</section>`;
       }).join("");
     } else if (cach === "luoi") h = `<div class="luoi">${ds.map(the).join("")}</div>`;
@@ -92,7 +92,7 @@
 
   function ve() {
     dau.innerHTML = `<h1>Cổ vật Việt</h1><span class="nho">${e(toi.ten || toi.email)}${KHO.thu ? " · chạy thử" : ""}</span>
-      ${laChu() ? `<button class="chinh" id="moi">+ Thêm cổ vật</button><button id="dt">Đối tác</button><button id="xuat">Sao lưu</button>` : ""}
+      ${laChu() ? `<button class="chinh" id="moi">+ Thêm cổ vật</button><button id="dt">Đối tác</button><button id="xuat">Sao lưu</button><button id="nhap">Nhập hàng loạt</button>` : ""}
       ${KHO.thu ? "" : `<button id="mk">Đổi mật khẩu</button>`}<button id="ra">Thoát</button>`;
     than.innerHTML = `<div class="hang">${[["dong", "Dòng thời gian"], ["luoi", "Theo năm"], ["loai_hinh", "Theo loại hình"], ["chat_lieu", "Theo chất liệu"], ["dac_diem", "Theo đặc điểm"]]
         .map(([v, t]) => `<button data-cach="${v}" class="${cach === v ? "chon" : ""}">${t}</button>`).join("")}</div>
@@ -106,7 +106,7 @@
     than.querySelectorAll("[data-loc]").forEach(i => i.oninput = () => { loc[i.dataset.loc] = i.value; veKetQua(); });
     $("#ra").onclick = thoat;
     if ($("#mk")) $("#mk").onclick = doiMK;
-    if (laChu()) { $("#moi").onclick = () => moForm(); $("#dt").onclick = moDoiTac; $("#xuat").onclick = saoLuu; }
+    if (laChu()) { $("#moi").onclick = () => moForm(); $("#dt").onclick = moDoiTac; $("#xuat").onclick = saoLuu; $("#nhap").onclick = moNhap; }
     veKetQua();
   }
 
@@ -219,6 +219,22 @@
     mo(`<h2>Đổi mật khẩu</h2><form id="fmk"><label>Mật khẩu mới (ít nhất 8 ký tự)<input type="password" name="mk" minlength="8" required autocomplete="new-password"></label><div class="hang"><button class="chinh">Lưu</button></div></form>`);
     const f = hop.querySelector("#fmk");
     f.onsubmit = chay(async ev => { ev.preventDefault(); await KHO.doiMatKhau(f.mk.value); hop.close(); bao("Đã đổi mật khẩu."); });
+  }
+
+  function moNhap() {
+    mo(`<h2>Nhập hàng loạt</h2><p class="nho">Chọn file gói nhập (.json). Món nhập vào đều ẩn với đối tác. Giữ trang mở đến khi báo xong.</p>
+      <input type="file" accept=".json,application/json" id="fnhap"><p id="tien" class="nho"></p>`);
+    const o = hop.querySelector("#fnhap"), tien = hop.querySelector("#tien");
+    o.onchange = chay(async () => {
+      o.disabled = true;
+      try {
+        const goi = JSON.parse(await o.files[0].text());
+        await napLai();
+        const k = await window.nhapGoi(goi, KHO, D, s => tien.textContent = s);
+        tien.textContent = `Xong: ${k.moi} món mới, ${k.coSan} món đã có, ${k.anh} ảnh.`;
+      } catch (x) { tien.textContent = "Dừng vì lỗi: " + x.message + " – chọn lại file để nhập tiếp."; }
+      finally { await napLai(); ve(); o.disabled = false; o.value = ""; }
+    });
   }
 
   function saoLuu() {

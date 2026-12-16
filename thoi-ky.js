@@ -20,5 +20,6 @@ window.THOI_KY = [
   { id: "le-trung-hung", ten: "Lê Trung Hưng",       tu: 1533,  den: 1789,  nhom: "Đại Việt" },
   { id: "tay-son",   ten: "Tây Sơn",                 tu: 1778,  den: 1802,  nhom: "Đại Việt" },
   { id: "nguyen",    ten: "Nguyễn",                  tu: 1802,  den: 1945,  nhom: "Cận – hiện đại" },
-  { id: "hien-dai",  ten: "1945 – 1976",             tu: 1945,  den: 1976,  nhom: "Cận – hiện đại" }
+  { id: "hien-dai",  ten: "1945 – 1976",             tu: 1945,  den: 1976,  nhom: "Cận – hiện đại" },
+  { id: "chua-ro",   ten: "Chưa rõ thời kỳ",         nhom: "Cần xác định" }
 ];
