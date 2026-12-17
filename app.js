@@ -31,6 +31,8 @@
       $("#ra").onclick = thoat; return;
     }
     await napLai(); ve();
+    const id = location.hash.slice(1);
+    if (id && D.co_vat.some(c => c.id === id)) moHoSo(id);
   }
   const thoat = chay(async () => { await KHO.ra(); hop.close(); D = {}; link = {}; hop.innerHTML = ""; khoiDong(); });
 
@@ -134,7 +136,7 @@
 
   function ve() {
     dau.innerHTML = `<h1>Cổ vật Việt</h1><span class="nho">${e(toi.ten || toi.email)}${KHO.thu ? " · chạy thử" : ""}</span>
-      ${laChu() ? `<button class="chinh" id="moi">+ Thêm cổ vật</button><button id="dt">Đối tác</button><button id="xuat">Sao lưu</button><button id="nhap">Nhập hàng loạt</button><button id="nhieu" class="${chonNhieu ? "chon" : ""}">${chonNhieu ? "Xong chọn" : "Sửa nhiều món"}</button>` : ""}
+      ${laChu() ? `<button class="chinh" id="moi">+ Thêm cổ vật</button><button id="dt">Đối tác</button><button id="xuat">Sao lưu</button><button id="gop">Gộp trùng</button><button id="tk">Thống kê</button><button id="nhap">Nhập hàng loạt</button><button id="nhieu" class="${chonNhieu ? "chon" : ""}">${chonNhieu ? "Xong chọn" : "Sửa nhiều món"}</button>` : ""}
       ${KHO.thu ? "" : `<button id="mk">Đổi mật khẩu</button>`}<button id="ra">Thoát</button>`;
     than.innerHTML = `<div class="hang">${[["dong", "Dòng thời gian"], ["luoi", "Theo năm"], ["loai_hinh", "Theo loại hình"], ["chat_lieu", "Theo chất liệu"], ["dac_diem", "Theo đặc điểm"]]
         .map(([v, t]) => `<button data-cach="${v}" class="${cach === v ? "chon" : ""}">${t}</button>`).join("")}</div>
@@ -148,7 +150,7 @@
     than.querySelectorAll("[data-loc]").forEach(i => i.oninput = () => { loc[i.dataset.loc] = i.value; veKetQua(); });
     $("#ra").onclick = thoat;
     if ($("#mk")) $("#mk").onclick = doiMK;
-    if (laChu()) { $("#moi").onclick = () => moForm(); $("#dt").onclick = moDoiTac; $("#xuat").onclick = saoLuu; $("#nhap").onclick = moNhap; $("#nhieu").onclick = () => { chonNhieu = !chonNhieu; daChon.clear(); ve(); }; }
+    if (laChu()) { $("#moi").onclick = () => moForm(); $("#dt").onclick = moDoiTac; $("#xuat").onclick = () => CHUC_NANG.moSaoLuu(nguCanh()); $("#gop").onclick = () => CHUC_NANG.moGop(nguCanh()); $("#tk").onclick = () => CHUC_NANG.moThongKe(nguCanh()); $("#nhap").onclick = moNhap; $("#nhieu").onclick = () => { chonNhieu = !chonNhieu; daChon.clear(); ve(); }; }
     veKetQua(); veThanhChon();
   }
 
@@ -175,7 +177,7 @@
     const ngay = s => new Date(s).toLocaleString("vi-VN");
     const duyet = (b, x) => laChu() ? `${x.duyet ? "" : `<button data-duyet="${b}:${e(x.id)}">Duyệt</button>`} <button data-xoa="${b}:${e(x.id)}">Xóa</button>` : "";
     mo(`<h2>${e(c.ten)}</h2><div class="nho">${e(c.ma)} · ${e(TK[c.thoi_ky]?.ten)} · ${e(khoang(c))}</div>
-      ${laChu() ? `<div class="hang"><button id="sua">Sửa hồ sơ</button><button id="xoacv">Xóa món này</button></div>` : ""}
+      ${laChu() ? `<div class="hang"><button id="sua">Sửa hồ sơ</button><button id="in">In phiếu + mã QR</button><button id="xoacv">Xóa món này</button></div>` : ""}
       <div class="anh-ds">${anhCua(id).map((a, i) => `<figure style="margin:0"><a href="${e(link[a.path])}" target="_blank" rel="noopener"><img alt="${e(a.chu_thich)}" src="${e(link[a.path])}"></a>
         <figcaption class="nho"><div class="mot-dong ct" title="${e(a.chu_thich)}">${e(a.chu_thich) || "&nbsp;"}</div>${a.duyet ? "" : "<b>(chờ duyệt)</b>"} – ${e(a.ten_nguoi)} ${duyet("anh", a)}</figcaption>
           ${laChu() ? `<div class="nut-anh">${i === 0 ? `<span class="nhan">Ảnh đại diện</span>` : a.duyet ? `<button data-dai="${e(a.id)}">Làm đại diện</button>` : ""}<button data-suaanh="${e(a.id)}">Cắt / đo</button><button data-thay="${e(a.id)}">Thay ảnh</button></div>` : ""}</figure>`).join("")}</div>
@@ -245,6 +247,7 @@
           }
         });
       }));
+      hop.querySelector("#in").onclick = chay(() => CHUC_NANG.inPhieu(nguCanh(), c));
       hop.querySelector("#sua").onclick = () => moForm(c);
       hop.querySelector("#xoacv").onclick = chay(async () => {
         if (!confirm(`Xóa hẳn "${c.ten}" cùng ảnh và trao đổi? Không khôi phục được.`)) return;
@@ -322,12 +325,8 @@
     });
   }
 
-  function saoLuu() {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(D, null, 1)], { type: "application/json" }));
-    a.download = `co-vat-sao-luu-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click(); URL.revokeObjectURL(a.href);
-  }
+  // những thứ chuc-nang.js cần; D và link đổi sau mỗi lần nạp nên lấy qua getter
+  const nguCanh = () => ({ get D() { return D; }, get link() { return link; }, KHO, e, mo, hop, bao, chay, napLai, ve, anhCua });
 
   chay(khoiDong)();
 })();

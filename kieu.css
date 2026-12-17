@@ -60,3 +60,22 @@ input[type=color]{width:52px;height:36px;padding:2px}
 .the.mo-chu .ten{-webkit-line-clamp:unset}
 .the.mo-chu .mot-dong{white-space:normal}
 .the.mo-chu .mota{-webkit-line-clamp:unset;display:block;white-space:pre-wrap;max-height:260px;overflow:auto}
+.doi{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.doi>div{min-width:0;overflow-wrap:anywhere}
+.doan{max-height:130px;overflow:auto}
+.anh-nho{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:6px 0}
+.anh-nho img{width:100%;aspect-ratio:1;object-fit:contain;background:#120f0d;border-radius:4px}
+.bang{display:grid;grid-template-columns:minmax(100px,max-content) 1fr max-content;gap:4px 10px;align-items:center;font-size:.85rem}
+.bang i{display:block;height:10px;background:var(--lua);border-radius:3px;min-width:2px}
+#phieu{display:none}
+@media print{
+  body{background:#fff;color:#000}
+  body>*{display:none!important}
+  body>#phieu{display:block!important;font:11pt/1.4 system-ui,sans-serif}
+  #phieu .dau{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+  #phieu h1{font-size:15pt;margin:0}
+  #phieu .qr{width:30mm;flex:none}
+  #phieu img{display:block;max-width:100%;max-height:105mm;margin:10px auto}
+  #phieu dt{color:#444}
+  #phieu .mt{white-space:pre-wrap}
+}

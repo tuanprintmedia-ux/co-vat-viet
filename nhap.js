@@ -8,7 +8,10 @@ window.nhapGoi = async (goi, KHO, D, baoTienDo) => {
     await KHO.them("anh", { co_vat_id: c.id, path, chu_thich: a.ct, duyet: true });
     kq.anh++;
   };
+  // món đã gộp vào món khác thì không tạo lại
+  const daGop = new Set((D.co_vat_rieng || []).flatMap(r => [...String(r.ghi_chu || "").matchAll(/Đã gộp: ([^\n]+?)\./g)].map(x => x[1])));
   for (const [i, m] of goi.mon.entries()) {
+    if (daGop.has(m.cv.ma) && !D.co_vat.some(x => x.ma === m.cv.ma)) continue;
     baoTienDo?.(`Đang nhập ${i + 1}/${goi.mon.length}: ${m.cv.ma}`);
     let c = D.co_vat.find(x => x.ma === m.cv.ma);
     if (c) kq.coSan++; else { c = await KHO.them("co_vat", { ...m.cv, hien: false }); kq.moi++; }
@@ -20,9 +23,10 @@ window.nhapGoi = async (goi, KHO, D, baoTienDo) => {
     }
     // mỗi ảnh có mã riêng nên nhập lại không bị trùng
     const co = k => cua.some(a => String(a.path).endsWith(`/${k}.jpg`));
+    const lanDau = !m.anh.some(a => co(a.k));
     for (const a of m.anh) if (!co(a.k)) await tai(c, a);
     // gỡ ảnh do gói đầu tiên đưa lên (đã được thay bằng bộ ảnh đầy đủ)
-    const cu = [...(m.anh_cu || [])];
+    const cu = lanDau ? [...(m.anh_cu || [])] : [];
     for (const a of cua) {
       const i = cu.indexOf(a.chu_thich || "");
       if (i < 0 || m.anh.some(x => String(a.path).endsWith(`/${x.k}.jpg`))) continue;
