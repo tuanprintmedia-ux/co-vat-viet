@@ -15,8 +15,8 @@ a{color:var(--lua)}
 .hang{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
 .luoi{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
 .the{background:var(--the);border:1px solid var(--vien);border-radius:8px;overflow:hidden;cursor:pointer;text-align:left;padding:0;display:block;width:100%}
-.the .hinh{aspect-ratio:4/3;display:grid;place-items:center;background:#120f0d;color:var(--mo);font-size:.85rem}
-.the img{width:100%;height:100%;object-fit:cover}
+.the .hinh{aspect-ratio:1;position:relative;display:grid;place-items:center;background:#120f0d;color:var(--mo);font-size:.85rem;overflow:hidden}
+.the img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .the div.chu{padding:10px}
 .nho{color:var(--mo);font-size:.85rem}
 .nhan{display:inline-block;font-size:.75rem;border:1px solid var(--ngoc);color:var(--ngoc);border-radius:99px;padding:0 8px;margin-right:4px}
@@ -27,7 +27,7 @@ a{color:var(--lua)}
 dialog{width:min(820px,96vw);max-height:92vh;background:var(--nen);color:var(--chu);border:1px solid var(--vien);border-radius:10px;padding:18px}
 dialog::backdrop{background:#000a}
 .anh-ds{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
-.anh-ds img{width:100%;border-radius:6px;display:block}
+.anh-ds img{width:100%;aspect-ratio:1;object-fit:contain;background:#120f0d;border-radius:6px;display:block}
 dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px}
 dt{color:var(--mo)}dd{margin:0}
 .muc{border-top:1px solid var(--vien);margin-top:16px;padding-top:4px}
@@ -43,8 +43,20 @@ label.ngang input{display:inline;width:auto}
 .thanh-chon{position:sticky;top:0;z-index:2;background:var(--nen);padding:8px 0;border-bottom:1px solid var(--vien)}
 .nut-anh{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .nut-anh button{font-size:.75rem;padding:2px 8px}
+.cuon{overflow:auto;max-height:60vh;overscroll-behavior:contain}
 canvas.khung{display:block;max-width:100%;max-height:60vh;margin:0 auto;touch-action:none;cursor:crosshair}
 [hidden]{display:none!important}
 button.mau{display:flex;align-items:center;gap:6px;font-size:.8rem;padding:4px 8px}
 button.mau i{width:18px;height:18px;border-radius:4px;border:1px solid var(--vien)}
 input[type=color]{width:52px;height:36px;padding:2px}
+.luoi{align-items:start}
+.anh-ds{align-items:start}
+.the .ten{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:2.5em;line-height:1.25}
+.mot-dong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.the .mota{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:3.1em;margin-top:4px;overflow-wrap:anywhere}
+.the .them{border:0;background:none;padding:0;color:var(--lua);font-size:.85rem;min-height:1.6em;display:block}
+.the .them[hidden]{display:block!important;visibility:hidden}
+.the .nhan-ds{min-height:1.6em}
+.the.mo-chu .ten{-webkit-line-clamp:unset}
+.the.mo-chu .mot-dong{white-space:normal}
+.the.mo-chu .mota{-webkit-line-clamp:unset;display:block;white-space:pre-wrap;max-height:260px;overflow:auto}

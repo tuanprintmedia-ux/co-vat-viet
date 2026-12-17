@@ -63,9 +63,11 @@
 
   function the(c) {
     const a = anhCua(c.id).find(a => a.duyet);
-    return `<button class="the ${chonNhieu && daChon.has(c.id) ? "da-chon" : ""}" data-id="${e(c.id)}"><div class="hinh">${a ? `<img loading="lazy" alt="" src="${e(link[a.path])}">` : "Chưa có ảnh"}</div>
-      <div class="chu"><b>${e(c.ten)}</b><div class="nho">${e(khoang(c))}<br>${e([c.loai_hinh, c.chat_lieu].filter(Boolean).join(" · "))}</div>
-      ${TRAO[c.trao_doi] ? `<span class="nhan">${TRAO[c.trao_doi]}</span>` : ""}${laChu() && c.hien ? `<span class="nhan">Đối tác thấy</span>` : ""}</div></button>`;
+    const dong = [c.loai_hinh, c.chat_lieu].filter(Boolean).join(" · ");
+    return `<div class="the ${chonNhieu && daChon.has(c.id) ? "da-chon" : ""}" data-id="${e(c.id)}" role="button" tabindex="0"><div class="hinh">${a ? `<img loading="lazy" alt="" src="${e(link[a.path])}">` : "Chưa có ảnh"}</div>
+      <div class="chu"><b class="ten">${e(c.ten)}</b><div class="nho mot-dong">${e(khoang(c))}</div><div class="nho mot-dong">${e(dong) || "&nbsp;"}</div>
+      <div class="nho mota">${e(c.mo_ta)}</div><button type="button" class="them" hidden>… xem thêm</button>
+      <div class="nhan-ds">${TRAO[c.trao_doi] ? `<span class="nhan">${TRAO[c.trao_doi]}</span>` : ""}${laChu() && c.hien ? `<span class="nhan">Đối tác thấy</span>` : ""}</div></div></div>`;
   }
 
   function veKetQua() {
@@ -88,6 +90,14 @@
       h = Object.keys(nhom).sort((a, b) => a.localeCompare(b, "vi")).map(k => `<h2>${e(k)} <span class="nho">${nhom[k].length} món</span></h2><div class="luoi">${nhom[k].map(the).join("")}</div>`).join("");
     }
     o.innerHTML = `<p class="nho">${ds.length} / ${D.co_vat.length} món</p>` + (ds.length || cach === "dong" ? h : "<p>Không có món nào khớp.</p>");
+    // chỉ hiện "xem thêm" khi chữ thật sự bị cắt bớt
+    const cat = [...o.querySelectorAll(".the")].filter(t => [...t.querySelectorAll(".ten, .mota, .mot-dong")].some(x => x.scrollHeight > x.clientHeight + 1 || x.scrollWidth > x.clientWidth + 1));
+    cat.forEach(t => t.querySelector(".them").hidden = false);
+    o.querySelectorAll(".them").forEach(n => n.onclick = ev => {
+      ev.stopPropagation();
+      n.textContent = n.closest(".the").classList.toggle("mo-chu") ? "Thu gọn" : "… xem thêm";
+    });
+    o.querySelectorAll("[data-id]").forEach(b => b.onkeydown = ev => { if (ev.target === b && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); b.click(); } });
     o.querySelectorAll("[data-id]").forEach(b => b.onclick = () => {
       if (!chonNhieu) return moHoSo(b.dataset.id);
       const id = b.dataset.id;
@@ -167,7 +177,7 @@
     mo(`<h2>${e(c.ten)}</h2><div class="nho">${e(c.ma)} · ${e(TK[c.thoi_ky]?.ten)} · ${e(khoang(c))}</div>
       ${laChu() ? `<div class="hang"><button id="sua">Sửa hồ sơ</button><button id="xoacv">Xóa món này</button></div>` : ""}
       <div class="anh-ds">${anhCua(id).map((a, i) => `<figure style="margin:0"><a href="${e(link[a.path])}" target="_blank" rel="noopener"><img alt="${e(a.chu_thich)}" src="${e(link[a.path])}"></a>
-        <figcaption class="nho">${e(a.chu_thich)} ${a.duyet ? "" : "<b>(chờ duyệt)</b>"} – ${e(a.ten_nguoi)} ${duyet("anh", a)}</figcaption>
+        <figcaption class="nho"><div class="mot-dong ct" title="${e(a.chu_thich)}">${e(a.chu_thich) || "&nbsp;"}</div>${a.duyet ? "" : "<b>(chờ duyệt)</b>"} – ${e(a.ten_nguoi)} ${duyet("anh", a)}</figcaption>
           ${laChu() ? `<div class="nut-anh">${i === 0 ? `<span class="nhan">Ảnh đại diện</span>` : a.duyet ? `<button data-dai="${e(a.id)}">Làm đại diện</button>` : ""}<button data-suaanh="${e(a.id)}">Cắt / đo</button><button data-thay="${e(a.id)}">Thay ảnh</button></div>` : ""}</figure>`).join("")}</div>
       <input type="file" accept="image/*" id="fthay" hidden>
       <form id="fanh" class="hang"><input type="file" name="f" accept="image/*" multiple required><input name="ct" placeholder="Chú thích ảnh"><button>Thêm ảnh</button></form>
@@ -180,6 +190,7 @@
         ${cua("binh_luan").map(x => `<p><span class="nho">${e(x.ten_nguoi)} · ${ngay(x.luc)}</span><br><span class="ndung">${e(x.noi_dung)}</span> ${laChu() || x.nguoi === toi.id ? `<button data-xoa="binh_luan:${e(x.id)}">Xóa</button>` : ""}</p>`).join("")}
         <form id="fbl"><textarea name="t" required maxlength="4000" placeholder="Viết trao đổi, hỏi giá, đề nghị…"></textarea><button>Gửi</button></form></div>`);
 
+    hop.querySelectorAll(".ct").forEach(n => n.onclick = () => n.classList.toggle("mot-dong"));
     const lai = async () => { await napLai(); ve(); moHoSo(id); };
     const gui = (f, xl) => { const fm = hop.querySelector(f); fm.onsubmit = chay(async ev => {
       ev.preventDefault(); const nut = fm.querySelector("button"); nut.disabled = true;

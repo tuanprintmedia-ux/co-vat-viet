@@ -95,7 +95,8 @@
           <input type="color" data-m1 aria-label="Màu 1"><input type="color" data-m2 aria-label="Màu 2"></div>
         <div class="hang"><span class="nho">Sửa bằng cọ:</span><button data-co="giu">Giữ lại</button><button data-co="xoa">Xoá bớt</button><label class="ngang">Cỡ cọ <input type="range" data-cocoat min="5" max="80" value="25"></label><button data-bonen>Bỏ tách nền</button></div>
       </div>
-      <canvas class="khung"></canvas>
+      <div class="hang phong"><button data-nho aria-label="Thu nhỏ">−</button><span data-muc class="nho">100%</span><button data-to aria-label="Phóng to">+</button><button data-vua>Vừa khung</button><button data-keo>✋ Kéo ảnh</button><span class="nho">hoặc chụm hai ngón trên bàn di chuột</span></div>
+      <div class="cuon"><canvas class="khung"></canvas></div>
       <div class="hang"><button class="chinh" data-luu="moi">Lưu thành ảnh mới</button><button data-luu="thay">Thay ảnh này</button><button data-ghi>Ghi số đo vào hồ sơ</button><button data-huy>Quay lại</button></div>`;
     const cv = o.querySelector("canvas"), $ = s => o.querySelector(s);
 
@@ -125,23 +126,48 @@
       $("[data-ghi]").hidden = !thuoc.length;
     };
 
+    // phóng to: đổi cỡ hiển thị của canvas, khung ngoài cuộn được; ảnh gốc giữ nguyên
+    let phong = 1, coSo = 0, diChuyen = false;
+    const cuon = o.querySelector(".cuon");
+    const datPhong = (moi, x, y) => {
+      moi = Math.min(8, Math.max(1, moi));
+      if (phong === 1) coSo = cv.getBoundingClientRect().width;
+      const r = cuon.getBoundingClientRect(), tx = x == null ? r.width / 2 : x - r.left, ty = y == null ? r.height / 2 : y - r.top;
+      const k = moi / phong, trai = (cuon.scrollLeft + tx) * k - tx, tren = (cuon.scrollTop + ty) * k - ty;
+      phong = moi;
+      cv.style.maxWidth = cv.style.maxHeight = phong === 1 ? "" : "none";
+      cv.style.width = phong === 1 ? "" : `${coSo * phong}px`;
+      cuon.scrollLeft = trai; cuon.scrollTop = tren;
+      $("[data-muc]").textContent = `${Math.round(phong * 100)}%`;
+    };
+    $("[data-to]").onclick = () => datPhong(phong * 1.5);
+    $("[data-nho]").onclick = () => datPhong(phong / 1.5);
+    $("[data-vua]").onclick = () => datPhong(1);
+    $("[data-keo]").onclick = () => { diChuyen = !diChuyen; $("[data-keo]").classList.toggle("chon", diChuyen); cv.style.cursor = diChuyen ? "grab" : ""; };
+    cuon.addEventListener("wheel", ev => { if (!ev.ctrlKey) return; ev.preventDefault(); datPhong(phong * Math.exp(-ev.deltaY / 100), ev.clientX, ev.clientY); }, { passive: false });
+    let tay = null;
+
     const diem = ev => { const r = cv.getBoundingClientRect(); return { x: (ev.clientX - r.left) * cv.width / r.width, y: (ev.clientY - r.top) * cv.height / r.height }; };
     const ghep = () => { anh = mat ? ghepNen(goc, mat, nen) : null; ve(); };
     const toCo = (a, b) => {
       const g = mat.getContext("2d");
       g.save();
       g.globalCompositeOperation = co === "xoa" ? "destination-out" : "source-over";
-      g.strokeStyle = "#fff"; g.lineCap = "round"; g.lineWidth = $("[data-cocoat]").value * cv.width / 900 * 2;
+      g.strokeStyle = "#fff"; g.lineCap = "round"; g.lineWidth = $("[data-cocoat]").value * cv.width / 900 * 2 / phong;
       g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x + .01, b.y); g.stroke(); g.restore();
     };
     cv.onpointerdown = ev => {
+      if (diChuyen) { cv.setPointerCapture(ev.pointerId); tay = { x: ev.clientX, y: ev.clientY }; return; }
       if (che === "nen" && !mat) return;
       cv.setPointerCapture(ev.pointerId); const p = diem(ev); keo = { a: p, b: p };
       if (che === "nen") { toCo(p, p); ghep(); }
     };
-    cv.onpointermove = ev => { if (!keo) return; const truoc = keo.b; keo.b = diem(ev);
+    cv.onpointermove = ev => {
+      if (tay) { cuon.scrollLeft -= ev.clientX - tay.x; cuon.scrollTop -= ev.clientY - tay.y; tay = { x: ev.clientX, y: ev.clientY }; return; }
+      if (!keo) return; const truoc = keo.b; keo.b = diem(ev);
       if (che === "nen") { toCo(truoc, keo.b); return ghep(); } if (che === "cat") cat = vung(keo.a, keo.b, cv.width, cv.height); ve(); };
     cv.onpointerup = () => {
+      tay = null;
       if (!keo) return;
       if (che === "nen") {}
       else if (che === "cat") { if (cat && (cat.w < 20 || cat.h < 20)) cat = null; }
@@ -173,7 +199,7 @@
     $("[data-xoay]").onclick = () => {
       const c = Object.assign(document.createElement("canvas"), { width: goc.height, height: goc.width });
       const g = c.getContext("2d"); g.translate(c.width, 0); g.rotate(Math.PI / 2); g.drawImage(goc, 0, 0);
-      goc = c; mat = anh = cat = mau = pxcm = null; thuoc = []; ve();
+      datPhong(1); goc = c; mat = anh = cat = mau = pxcm = null; thuoc = []; ve();
     };
     $("[data-ghi]").onclick = async () => {
       try { await ghiKichThuoc(thuoc.map(d => `${so(dai(d) / pxcm)} cm`).join(" × ")); bao("Đã ghi vào Kích thước."); }
