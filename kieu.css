@@ -39,3 +39,9 @@ label.ngang{display:flex;gap:8px;align-items:center}
 label.ngang input{display:inline;width:auto}
 #vao{max-width:360px;margin:8vh auto}
 #bao{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--lua);color:#1b1008;padding:8px 14px;border-radius:6px;display:none;z-index:9}
+.the.da-chon{outline:3px solid var(--lua)}
+.thanh-chon{position:sticky;top:0;z-index:2;background:var(--nen);padding:8px 0;border-bottom:1px solid var(--vien)}
+.nut-anh{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.nut-anh button{font-size:.75rem;padding:2px 8px}
+canvas.khung{display:block;max-width:100%;max-height:60vh;margin:0 auto;touch-action:none;cursor:crosshair}
+[hidden]{display:none!important}

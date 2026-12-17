@@ -4,6 +4,7 @@
   const e = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const TK = Object.fromEntries(window.THOI_KY.map(t => [t.id, t]));
   const TRAO = { khong: "", trao_doi: "Có thể trao đổi", ban: "Đang bán" };
+  let chonNhieu = false; const daChon = new Set();
   let toi = null, D = {}, link = {}, cach = "dong", loc = { q: "", thoi_ky: "", loai_hinh: "", chat_lieu: "", toc_nguoi: "", trao_doi: "", tu: "", den: "" };
 
   const nam = n => n == null || n === "" ? "?" : n < 0 ? `${(-n).toLocaleString("vi-VN")} TCN` : String(n);
@@ -57,9 +58,12 @@
       (loc.den === "" || (c.nam_tu ?? c.nam_den ?? TK[c.thoi_ky]?.tu) <= +loc.den));
   }
 
+  // ảnh đại diện là ảnh đứng đầu theo thời điểm (luc); "Làm ảnh đại diện" kéo ảnh lên đầu
+  const anhCua = id => D.anh.filter(a => a.co_vat_id === id).sort((a, b) => Date.parse(a.luc || 0) - Date.parse(b.luc || 0) || String(a.id).localeCompare(String(b.id)));
+
   function the(c) {
-    const a = D.anh.find(a => a.co_vat_id === c.id && a.duyet);
-    return `<button class="the" data-id="${e(c.id)}"><div class="hinh">${a ? `<img loading="lazy" alt="" src="${e(link[a.path])}">` : "Chưa có ảnh"}</div>
+    const a = anhCua(c.id).find(a => a.duyet);
+    return `<button class="the ${chonNhieu && daChon.has(c.id) ? "da-chon" : ""}" data-id="${e(c.id)}"><div class="hinh">${a ? `<img loading="lazy" alt="" src="${e(link[a.path])}">` : "Chưa có ảnh"}</div>
       <div class="chu"><b>${e(c.ten)}</b><div class="nho">${e(khoang(c))}<br>${e([c.loai_hinh, c.chat_lieu].filter(Boolean).join(" · "))}</div>
       ${TRAO[c.trao_doi] ? `<span class="nhan">${TRAO[c.trao_doi]}</span>` : ""}${laChu() && c.hien ? `<span class="nhan">Đối tác thấy</span>` : ""}</div></button>`;
   }
@@ -84,7 +88,35 @@
       h = Object.keys(nhom).sort((a, b) => a.localeCompare(b, "vi")).map(k => `<h2>${e(k)} <span class="nho">${nhom[k].length} món</span></h2><div class="luoi">${nhom[k].map(the).join("")}</div>`).join("");
     }
     o.innerHTML = `<p class="nho">${ds.length} / ${D.co_vat.length} món</p>` + (ds.length || cach === "dong" ? h : "<p>Không có món nào khớp.</p>");
-    o.querySelectorAll("[data-id]").forEach(b => b.onclick = () => moHoSo(b.dataset.id));
+    o.querySelectorAll("[data-id]").forEach(b => b.onclick = () => {
+      if (!chonNhieu) return moHoSo(b.dataset.id);
+      const id = b.dataset.id;
+      daChon.has(id) ? daChon.delete(id) : daChon.add(id);
+      o.querySelectorAll(`[data-id="${CSS.escape(id)}"]`).forEach(n => n.classList.toggle("da-chon", daChon.has(id)));
+      veThanhChon();
+    });
+  }
+
+  function veThanhChon() {
+    const o = $("#chon");
+    if (!chonNhieu) { o.innerHTML = ""; return; }
+    const goiY = k => giaTri(k).map(([v]) => `<option value="${e(v)}">`).join("");
+    o.innerHTML = `<div class="hang thanh-chon"><b>Đã chọn ${daChon.size}</b><button id="chon-het">Chọn hết đang lọc</button><button id="bo-chon">Bỏ chọn</button>
+      <select id="g-tk" aria-label="Gán thời kỳ"><option value="">Thời kỳ: giữ nguyên</option>${window.THOI_KY.map(t => `<option value="${t.id}">${e(t.ten)}</option>`).join("")}</select>
+      <input id="g-lh" list="ds-lh" placeholder="Loại hình: giữ nguyên"><datalist id="ds-lh">${goiY("loai_hinh")}</datalist>
+      <input id="g-cl" list="ds-cl" placeholder="Chất liệu: giữ nguyên"><datalist id="ds-cl">${goiY("chat_lieu")}</datalist>
+      <button class="chinh" id="gan">Áp dụng</button></div>`;
+    $("#chon-het").onclick = () => { danhSach().forEach(c => daChon.add(c.id)); veKetQua(); veThanhChon(); };
+    $("#bo-chon").onclick = () => { daChon.clear(); veKetQua(); veThanhChon(); };
+    $("#gan").onclick = chay(async () => {
+      const m = Object.fromEntries([["thoi_ky", "#g-tk"], ["loai_hinh", "#g-lh"], ["chat_lieu", "#g-cl"]].map(([k, s]) => [k, $(s).value.trim()]).filter(x => x[1]));
+      if (!daChon.size || !Object.keys(m).length) return bao("Chọn món và ít nhất một giá trị cần gán.");
+      if (!confirm(`Đổi ${daChon.size} món?`)) return;
+      $("#gan").disabled = true;
+      let n = 0;
+      try { for (const id of daChon) { await KHO.sua("co_vat", id, m); n++; } daChon.clear(); bao(`Đã đổi ${n} món.`); }
+      finally { await napLai(); ve(); }
+    });
   }
 
   const chon = (k, nhan, ds) => `<select data-loc="${k}" aria-label="${nhan}"><option value="">${nhan}: tất cả</option>${ds.map(([v, t]) => `<option value="${e(v)}" ${loc[k] === v ? "selected" : ""}>${e(t)}</option>`).join("")}</select>`;
@@ -92,7 +124,7 @@
 
   function ve() {
     dau.innerHTML = `<h1>Cổ vật Việt</h1><span class="nho">${e(toi.ten || toi.email)}${KHO.thu ? " · chạy thử" : ""}</span>
-      ${laChu() ? `<button class="chinh" id="moi">+ Thêm cổ vật</button><button id="dt">Đối tác</button><button id="xuat">Sao lưu</button><button id="nhap">Nhập hàng loạt</button>` : ""}
+      ${laChu() ? `<button class="chinh" id="moi">+ Thêm cổ vật</button><button id="dt">Đối tác</button><button id="xuat">Sao lưu</button><button id="nhap">Nhập hàng loạt</button><button id="nhieu" class="${chonNhieu ? "chon" : ""}">${chonNhieu ? "Xong chọn" : "Sửa nhiều món"}</button>` : ""}
       ${KHO.thu ? "" : `<button id="mk">Đổi mật khẩu</button>`}<button id="ra">Thoát</button>`;
     than.innerHTML = `<div class="hang">${[["dong", "Dòng thời gian"], ["luoi", "Theo năm"], ["loai_hinh", "Theo loại hình"], ["chat_lieu", "Theo chất liệu"], ["dac_diem", "Theo đặc điểm"]]
         .map(([v, t]) => `<button data-cach="${v}" class="${cach === v ? "chon" : ""}">${t}</button>`).join("")}</div>
@@ -101,13 +133,13 @@
         ${chon("chat_lieu", "Chất liệu", giaTri("chat_lieu"))}${chon("toc_nguoi", "Tộc người", giaTri("toc_nguoi"))}
         ${chon("trao_doi", "Trao đổi", [["trao_doi", TRAO.trao_doi], ["ban", TRAO.ban]])}
         <input data-loc="tu" type="number" placeholder="Từ năm (âm = TCN)" value="${e(loc.tu)}"><input data-loc="den" type="number" placeholder="Đến năm" value="${e(loc.den)}"></div>
-      <div id="kq"></div>`;
+      <div id="chon"></div><div id="kq"></div>`;
     than.querySelectorAll("[data-cach]").forEach(b => b.onclick = () => { cach = b.dataset.cach; ve(); });
     than.querySelectorAll("[data-loc]").forEach(i => i.oninput = () => { loc[i.dataset.loc] = i.value; veKetQua(); });
     $("#ra").onclick = thoat;
     if ($("#mk")) $("#mk").onclick = doiMK;
-    if (laChu()) { $("#moi").onclick = () => moForm(); $("#dt").onclick = moDoiTac; $("#xuat").onclick = saoLuu; $("#nhap").onclick = moNhap; }
-    veKetQua();
+    if (laChu()) { $("#moi").onclick = () => moForm(); $("#dt").onclick = moDoiTac; $("#xuat").onclick = saoLuu; $("#nhap").onclick = moNhap; $("#nhieu").onclick = () => { chonNhieu = !chonNhieu; daChon.clear(); ve(); }; }
+    veKetQua(); veThanhChon();
   }
 
   function mo(html) {
@@ -134,8 +166,10 @@
     const duyet = (b, x) => laChu() ? `${x.duyet ? "" : `<button data-duyet="${b}:${e(x.id)}">Duyệt</button>`} <button data-xoa="${b}:${e(x.id)}">Xóa</button>` : "";
     mo(`<h2>${e(c.ten)}</h2><div class="nho">${e(c.ma)} · ${e(TK[c.thoi_ky]?.ten)} · ${e(khoang(c))}</div>
       ${laChu() ? `<div class="hang"><button id="sua">Sửa hồ sơ</button><button id="xoacv">Xóa món này</button></div>` : ""}
-      <div class="anh-ds">${cua("anh").map(a => `<figure style="margin:0"><a href="${e(link[a.path])}" target="_blank" rel="noopener"><img alt="${e(a.chu_thich)}" src="${e(link[a.path])}"></a>
-        <figcaption class="nho">${e(a.chu_thich)} ${a.duyet ? "" : "<b>(chờ duyệt)</b>"} – ${e(a.ten_nguoi)} ${duyet("anh", a)}</figcaption></figure>`).join("")}</div>
+      <div class="anh-ds">${anhCua(id).map((a, i) => `<figure style="margin:0"><a href="${e(link[a.path])}" target="_blank" rel="noopener"><img alt="${e(a.chu_thich)}" src="${e(link[a.path])}"></a>
+        <figcaption class="nho">${e(a.chu_thich)} ${a.duyet ? "" : "<b>(chờ duyệt)</b>"} – ${e(a.ten_nguoi)} ${duyet("anh", a)}</figcaption>
+          ${laChu() ? `<div class="nut-anh">${i === 0 ? `<span class="nhan">Ảnh đại diện</span>` : a.duyet ? `<button data-dai="${e(a.id)}">Làm đại diện</button>` : ""}<button data-suaanh="${e(a.id)}">Cắt / đo</button><button data-thay="${e(a.id)}">Thay ảnh</button></div>` : ""}</figure>`).join("")}</div>
+      <input type="file" accept="image/*" id="fthay" hidden>
       <form id="fanh" class="hang"><input type="file" name="f" accept="image/*" multiple required><input name="ct" placeholder="Chú thích ảnh"><button>Thêm ảnh</button></form>
       <dl>${dong("Loại hình", c.loai_hinh)}${dong("Chất liệu", c.chat_lieu)}${dong("Đặc điểm", c.dac_diem)}${dong("Tộc người", c.toc_nguoi)}${dong("Xuất xứ", c.xuat_xu)}
         ${dong("Kích thước", c.kich_thuoc)}${dong("Tình trạng", c.tinh_trang)}${dong("Trao đổi", TRAO[c.trao_doi])}${dong("Ghi chú", c.mo_ta)}</dl>
@@ -165,6 +199,41 @@
       if (b === "anh") await KHO.xoaAnh(D.anh.find(a => a.id === i).path);
       await KHO.xoa(b, i); await lai(); }));
     if (laChu()) {
+      // ảnh mới giữ nguyên chỗ (chú thích, thứ tự) của ảnh bị thay; ảnh cũ xóa sau cùng
+      const thayFile = async (a, blob) => {
+        const path = await KHO.taiAnh(id, blob);
+        await KHO.sua("anh", a.id, { path });
+        await KHO.xoaAnh(a.path);
+      };
+      const timAnh = i => D.anh.find(a => a.id === i);
+      hop.querySelectorAll("[data-dai]").forEach(n => n.onclick = chay(async () => {
+        const dau = Date.parse(anhCua(id)[0].luc || 0) || Date.now();
+        await KHO.sua("anh", n.dataset.dai, { luc: new Date(dau - 1000).toISOString() }); await lai();
+      }));
+      const ft = hop.querySelector("#fthay");
+      hop.querySelectorAll("[data-thay]").forEach(n => n.onclick = () => {
+        ft.onchange = chay(async () => {
+          const file = ft.files[0]; if (!file) return;
+          if (!confirm("Thay ảnh này bằng ảnh mới? Ảnh cũ sẽ bị xóa.")) { ft.value = ""; return; }
+          n.disabled = true;
+          try { await thayFile(timAnh(n.dataset.thay), await thuNho(file)); await lai(); } finally { n.disabled = false; ft.value = ""; }
+        });
+        ft.click();
+      });
+      hop.querySelectorAll("[data-suaanh]").forEach(n => n.onclick = chay(async () => {
+        const a = timAnh(n.dataset.suaanh);
+        mo(`<div id="sa"></div>`);
+        await window.SUA_ANH.mo(hop.querySelector("#sa"), {
+          url: link[a.path], bao,
+          xong: async () => { await napLai(); ve(); moHoSo(id); },
+          ghiKichThuoc: t => KHO.sua("co_vat", id, { kich_thuoc: t }),
+          luu: async (blob, thay) => {
+            if (thay) return thayFile(a, blob);
+            const path = await KHO.taiAnh(id, blob);
+            await KHO.them("anh", { co_vat_id: id, path, chu_thich: a.chu_thich, duyet: true });
+          }
+        });
+      }));
       hop.querySelector("#sua").onclick = () => moForm(c);
       hop.querySelector("#xoacv").onclick = chay(async () => {
         if (!confirm(`Xóa hẳn "${c.ten}" cùng ảnh và trao đổi? Không khôi phục được.`)) return;
